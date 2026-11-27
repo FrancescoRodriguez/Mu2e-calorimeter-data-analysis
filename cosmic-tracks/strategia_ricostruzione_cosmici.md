@@ -160,7 +160,7 @@ Fornire la stessa procedura di fit sia per la ricostruzione iniziale sia per i r
 Indicando queste somme con $S_{xx},S_{yy},S_{xy}$, l'angolo si ottiene direttamente:
 
 $$
-\phi = \frac{1}{2}\operatorname{atan2}(2S_{xy}, S_{xx}-S_{yy})
+\phi = \frac{1}{2}\mathrm{atan2}(2S_{xy}, S_{xx}-S_{yy})
 $$
 
 L'angolo viene riportato nell'intervallo $[0,\pi)$, dato che la retta è invariante per rotazioni di 180 gradi.
