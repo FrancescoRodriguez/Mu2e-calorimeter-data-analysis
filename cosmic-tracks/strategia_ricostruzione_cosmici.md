@@ -18,7 +18,7 @@ run125472_caloreco.root + calibrazione T0 + mappa dei vicini
                      |
               cluster_fit_125472.root
                      |
-              cluster_time_resolution.C <--- template_times_125472.root
+              cluster_time_resolution.C 
         Refit, intersezioni, TOF e residui temporali
                      |
              Risoluzione temporale vs ADC
@@ -26,7 +26,7 @@ run125472_caloreco.root + calibrazione T0 + mappa dei vicini
 
 La documentazione descrive il comportamento delle macro fornite. 
 
-## 2. `cosmic_clusters(1).C` --- Selezione del segnale e costruzione dei cluster
+## 2. `cosmic_clusters.C` --- Selezione del segnale e costruzione dei cluster
 
 ### Scopo
 
@@ -40,6 +40,9 @@ La macro legge il TTree `sidet` e applica una preselezione:
 -   Richiede da 8 a 100 hit di input, estremi inclusi. Questo serve e escludere eventi di laser.
 -   Esclude gli eventi con informazioni incomplete o dimensioni degli array incoerenti.
 
+Per questa analisi ho utilizzato il file run_1235472_newtime_caloreco.root che ho rinominato run_1235472_caloreco.root. 
+Questo file ROOT è stato creato utilizzando la nuova versione dei template fit sviluppata da Luca.
+
 
 
 ### 2.2 Costruzione di un hit di cristallo (`makeHits`)
@@ -50,7 +53,7 @@ Per accettare un cristallo richiede:
 
 -   Esattamente un impulso per ciascun lato. Il conteggio avviene prima dei tagli sulle waveform: eventuali duplicati rendono ambiguo il cristallo anche se uno degli impulsi sarebbe successivamente scartato.
 -   Due canali DAQ validi e distinti, con coordinate finite e coincidenti.
--   Entrambe le waveform devono superare il controllo `passesWaveform`, ereditato da `cosmic_tracks.C`, che include il controllo di saturazione secondo il commento della macro.
+-   Entrambe le waveform devono superare il controllo `passesWaveform`.
 
 La soglia minima di ampiezza non viene applicata separatamente ai due lati, ma alla loro media:
 
@@ -149,16 +152,16 @@ Fornire la stessa procedura di fit sia per la ricostruzione iniziale sia per i r
 ### Logica: minimizzazione della distanza ortogonale 
 
 1.  Si calcola il baricentro della retta. Si dimostra che se gli errori sono tutti uguali allora la retta di best fit passa per:
-       $x_0 = \frac{1}{N} \sum_{i=1}^{N} x_i $,      $ y_0 = \frac{1}{N} \sum_{i=1}^{N} y_i$.
+       $x_0 = \frac{1}{N} \sum_{i=1}^{N} x_i, y_0 = \frac{1}{N} \sum_{i=1}^{N} y_i$.
 2.  Si calcolano le coordinate dei punti rispetto a tale centro, $\Delta x_i = x_i - x_0$, $\Delta y_i$.
 3.  Si calcolano le somme dei quadrati degli scarti in X e Y e dei loro prodotti incrociati.
 4.  Si trova l'angolo $\phi$ che minimizza la distanza otogonale. Il problema può essere risolto analiticamente.
 
 Indicando queste somme con $S_{xx},S_{yy},S_{xy}$, l'angolo si ottiene direttamente:
 
-$$\phi=\frac12\operatorname{atan2}(2S_{xy},S_{xx}-S_{yy})$$
+$\phi=\frac12\operatorname{atan2}(2S_{xy},S_{xx}-S_{yy})$
 
-L'angolo viene riportato nell'intervallo $[0,\pi)$, dato che il problema è invariante per rotazioni di 180 gradi.
+L'angolo viene riportato nell'intervallo $[0,\pi)$, dato che la retta è invariante per rotazioni di 180 gradi.
 
 ## 5. `cluster_time_resolution.C` --- Risoluzione temporale
 
@@ -174,17 +177,17 @@ I tempi finali non sono semplicemente quelli salvati nel cluster: vengono recupe
 
 ### 5.2 Refit escludendo una riga alla volta
 
-Per ogni coppia di righe consecutive nell'elenco delle righe occupate, si esclude dal fit il punto rappresentativo corrispondente alla riga inferiore e si rifitta la retta con tutti gli altri punti. La riga superiore rimane nel fit. Con quattro righe restano almeno tre punti. Dunque se ho N righe, il fit viene ripetuto N-1 volte.
+Per ogni coppia di righe consecutive nell'elenco delle righe occupate, si esclude dal fit il punto rappresentativo corrispondente alla riga superiore e si rifitta la retta con tutti gli altri punti. La riga inferiore rimane nel fit. Con quattro righe restano almeno tre punti. Il fit viene ripetuto escludendo tutte le righe (tranne l'ultima che, secondo la logica attuale, non viene mai esclusa). Se ho N righe, il fit viene ripetuto N-1 volte.
 
-Questo riduce l'influenza della posizione della riga inferiore sulla traiettoria utilizzata per prevederne l'attraversamento. Non è una rimozione di entrambe le righe e non rende indipendenti tutte le coppie dello stesso cluster.
+Questo riduce l'influenza della posizione della riga superiore sulla traiettoria utilizzata per prevederne l'attraversamento.
 
 ### 5.3 Intersezione con i cristalli
 
 La retta viene orientata verso il basso. Per ciascuna delle due righe si cercano i cristalli del cluster intersecati dalla retta e si sceglie quello con il primo punto di ingresso lungo il verso di percorrenza. 
 
-La larghezza utilizzata è ricavata dall'incertezza salvata dal fit: $w=\sqrt{12}\sigma_{XY}=34$ mm. La funzione `crystalCrossing` restituisce le coordinate longitudinali di ingresso e uscita. Il dettaglio dell'algoritmo di intersezione non è disponibile nei file forniti.
+La larghezza utilizzata è ricavata dall'incertezza salvata dal fit: $w=\sqrt{12}\sigma_{XY}=34$ mm. La funzione `crystalCrossing` restituisce le coordinate longitudinali di ingresso e uscita.
 
-Si scartano le rette praticamente orizzontali, le coppie senza intersezioni valide e quelle con ordine di ingresso incoerente.
+Si scartano le coppie senza intersezioni valide e quelle con ordine di ingresso incoerente.
 
 ### 5.4 Tempo di volo (TOF) e residuo temporale
 
@@ -208,7 +211,7 @@ Una coppia contribuisce alla misura solo se entrambe le ampiezze medie dei crist
 
 ### 5.6 Fit gaussiano dei residui
 
-Per ciascun bin si analizza la distribuzione dei residui temporali mediante la funzione condivisa `fitCore`. L'intento dichiarato è fittare il nucleo gaussiano della distribuzione, ricavando media, sigma e incertezza sulla sigma. Il nucleo rappresenta la parte centrale della distribuzione, distinta da eventuali code.
+Per ciascun bin si analizza la distribuzione dei residui temporali mediante la funzione `fitCore`. L'intento dichiarato è fittare il nucleo gaussiano della distribuzione, ricavando media, sigma e incertezza sulla sigma. Il nucleo rappresenta la parte centrale della distribuzione, distinta da eventuali code.
 
 
 ### 5.7 Dalla risoluzione della coppia a quella del cristallo
@@ -229,24 +232,15 @@ Anche l'incertezza statistica sulla sigma viene divisa per $\sqrt{2}$. Per esemp
 
 ## 6. Riepilogo dei criteri e delle ipotesi
 
-  ------------------------------------------------------------------------------------------------------------------------------
-  Fase                                Criterio o ipotesi
-  ----------------------------------- ------------------------------------------------------------------------------------------
-  Eventi                              Entry dispari, non laser, 8--100 hit
-
-  Cristallo                           Un impulso per lato, waveform valide, ADC medio \> 200 di default
-
-  Cluster                             Adiacenza, intervallo temporale globale ≤ 30 ns di default, almeno 4 righe e 4 cristalli
-
-  Fit                                 Baricentro ADC per riga, fit ortogonale non pesato tra righe
-
-  Geometria                           Larghezza 34 mm, traiettoria rettilinea XY
-
-  TOF                                 Verso discendente, velocità c, distanza tra ingressi
-
-  Risoluzione                         Coppie nello stesso bin ADC, fit del nucleo, divisione per radice di 2
-  ------------------------------------------------------------------------------------------------------------------------------
-
+| Fase | Criterio o ipotesi |
+| --- | --- |
+| Eventi | Entry dispari, non laser, 8–100 hit |
+| Cristallo | Un impulso per lato, waveform valide, ADC medio > 200 di default |
+| Cluster | Adiacenza, intervallo temporale globale ≤ 30 ns di default, almeno 4 righe e 4 cristalli |
+| Fit | Baricentro ADC per riga, fit ortogonale non pesato tra righe |
+| Geometria | Larghezza 34 mm, traiettoria rettilinea XY |
+| TOF | Verso discendente, velocità c, distanza tra ingressi |
+| Risoluzione | Coppie nello stesso bin ADC, fit del nucleo, divisione per radice di 2 |
 
 ## 7. Conclusione
 
