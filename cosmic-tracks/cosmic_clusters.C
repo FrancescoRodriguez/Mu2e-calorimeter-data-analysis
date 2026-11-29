@@ -24,7 +24,7 @@ namespace adjacency {
 constexpr int nCrystals = 1348; // Two calorimeter disks, 674 crystals each.
 using Table = std::map<int, double>;
 
-// Read the T0 calibration table. Thanks Sabrina
+// Read the T0 calibration table. Thanks Sabrina!
 Table readOffsets(const std::string& path)
 {
     std::ifstream input(path);
@@ -86,7 +86,7 @@ struct Input {
     }
 };
 
-// waveforms selection
+// Waveforms selection
 bool passesWaveform(Input& in, int hit, double& peak)
 {
     const int count = in.nSamples[hit];
@@ -107,6 +107,7 @@ bool passesWaveform(Input& in, int hit, double& peak)
 constexpr int crystalsPerDisk = nCrystals / 2;
 using Neighbors = std::array<std::set<int>, nCrystals>;
 
+// I have made a .txt file with the neighbors crystal for each crystal
 Neighbors readNeighbors(const char* path)
 {
     std::ifstream input(path);
@@ -168,8 +169,9 @@ std::map<int, Hit> makeHits(Input& input, double minADC, const Table& offsets)
             !passesWaveform(input, r, rightPeak)) continue;
         const double adc = (leftPeak + rightPeak) / 2.;
         // templTime is the peak time from the template fit already stored in sidet.
-        const double leftTime = input.Tval[l] + input.templTime[l] - offsets.at(2 * id);
+        const double leftTime = input.Tval[l] + input.templTime[l] - offsets.at(2 * id); // Compute the calibrated times
         const double rightTime = input.Tval[r] + input.templTime[r] - offsets.at(2 * id + 1);
+        if (std::abs(leftTime - rightTime) > 0.5) continue;
         const double time = (leftTime + rightTime) / 2.;
         if (adc > minADC && std::isfinite(time)) hits.emplace(id, Hit{id, x, y, adc, time, l, r});
     }
@@ -183,7 +185,7 @@ std::vector<std::vector<int>> findClusters(const std::map<int, Hit>& hits, const
     std::set<int> visited;
     for (const auto& entry : hits) {
         const int seed = entry.first;
-        if (!visited.insert(seed).second) continue;
+        if (!visited.insert(seed).second) continue; // If the second hit is not visited yet, it becomes a new cluster seed
 
         // The cluster vector is also the queue of crystals whose neighbors we visit.
         std::vector<int> cluster{seed};
@@ -197,7 +199,7 @@ std::vector<std::vector<int>> findClusters(const std::map<int, Hit>& hits, const
                 if (hit == hits.end() || visited.count(neighbor)) continue;
                 const double newEarliest = std::min(earliest, hit->second.time);
                 const double newLatest = std::max(latest, hit->second.time);
-                if (newLatest - newEarliest > maxTimeSpan) continue;
+                if (newLatest - newEarliest > maxTimeSpan) continue; // Time consistency inside the cluster
 
                 earliest = newEarliest;
                 latest = newLatest;
@@ -217,7 +219,7 @@ void cosmic_clusters(
     const char* output = "output/clusters_125472.root",
     Long64_t maxEntries = 0, double minADC = 200.,
     const char* offsetCsv = "/Users/francesco/Desktop/CalTimeCalib_125472.csv",
-    double maxTimeSpan = 30.)
+    double maxTimeSpan = 100.)
 {
     if (maxEntries < 0 || !std::isfinite(minADC) || minADC < 0 ||
         !std::isfinite(maxTimeSpan) || maxTimeSpan < 0)

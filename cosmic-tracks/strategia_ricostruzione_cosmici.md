@@ -88,11 +88,11 @@ L'algoritmo è una crescita del cluster mediante una selezione geometrica, inser
 
 Il vincolo temporale è:
 
-$$\max_{i\in C}(t_i)-\min_{i\in C}(t_i)\leq 30\ \mathrm{ns}$$
+$$\max_{i\in C}(t_i)-\min_{i\in C}(t_i)\leq 4\ \mathrm{ns}$$
 
-Il valore di 30 ns è il default configurabile. Non basta che due vicini abbiano tempi simili: tutti i cristalli del cluster devono rientrare nella stessa finestra complessiva. Questo evita che tracce cosmiche vicine ma temporalmente distanti rientrino nello stesso cluster.
+Il valore di 4 ns è il default configurabile. Non basta che due vicini abbiano tempi simili: tutti i cristalli del cluster devono rientrare nella stessa finestra complessiva. Questo evita che tracce cosmiche vicine ma temporalmente distanti rientrino nello stesso cluster.
 
-Esempio: con tempi 0, 3, 5 e 40 ns, il quarto hit non può essere aggiunto a un cluster che contiene già i primi tre.
+Esempio: con tempi 0.3, 1.2, 1.4 e 10 ns, il quarto hit non può essere aggiunto a un cluster che contiene già i primi tre.
 
 La crescita è greedy: i semi e i vicini vengono visitati in ordine di identificativo, non di ampiezza.
 
